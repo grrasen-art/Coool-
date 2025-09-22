@@ -8,6 +8,25 @@ import Header from './components/Header';
 import Footer from './components/Footer';
 import LoadingOverlay from './components/LoadingOverlay';
 
+// Helper to provide more user-friendly error messages
+const getFriendlyErrorMessage = (error: unknown): string => {
+  if (error instanceof Error) {
+    const message = error.message.toLowerCase();
+    if (message.includes('quota') || message.includes('limit')) {
+      return 'Достигнут лимит запросов (квота). Бесплатный план Gemini API имеет ограничения. Пожалуйста, проверьте статус квоты.';
+    }
+    if (message.includes('api key') && (message.includes('invalid') || message.includes('not found'))) {
+        return 'API-ключ недействителен или отсутствует. Убедитесь, что переменная окружения API_KEY настроена правильно.';
+    }
+    if (message.includes('invalid argument')) {
+      return 'Неверный запрос к AI. Возможно, изображение имеет неподдерживаемый формат или промпт содержит недопустимые символы.';
+    }
+    return error.message;
+  }
+  return 'Произошла неизвестная ошибка.';
+};
+
+
 // Helper component to avoid re-rendering issues
 const ResultPanel: React.FC<{
   type: 'image' | 'video' | null;
@@ -108,7 +127,7 @@ const App: React.FC = () => {
           const result = await animateImage(originalImage, animationPrompt, setLoadingMessage);
           setResult({ type: 'video', url: result.videoUrl });
         } catch (e) {
-          setError(e instanceof Error ? e.message : 'Произошла неизвестная ошибка');
+          setError(getFriendlyErrorMessage(e));
         } finally {
           setIsLoading(false);
         }
@@ -119,7 +138,7 @@ const App: React.FC = () => {
       const result = await editImage(originalImage, prompt);
       setResult({ type: 'image', url: result.base64Image });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Произошла неизвестная ошибка');
+      setError(getFriendlyErrorMessage(e));
     } finally {
       setIsLoading(false);
     }
@@ -251,7 +270,21 @@ const App: React.FC = () => {
               >
                 {isLoading ? 'Генерация...' : 'Запустить магию'}
               </button>
-              {error && <p className="text-red-400 mt-4 text-sm text-center">{error}</p>}
+              {error && (
+                <div className="text-red-400 mt-4 text-sm text-center">
+                  <p>{error}</p>
+                  {(error.includes('квот') || error.includes('лимит')) && (
+                    <a
+                      href="https://aistudio.google.com/app/apikey"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline hover:text-red-300"
+                    >
+                      Проверить в Google AI Studio
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

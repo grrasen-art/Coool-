@@ -69,7 +69,6 @@ export const animateImage = async (file: File, prompt: string, onProgress: (mess
         }
     });
 
-    // FIX: Removed unused variable 'i'.
     while (!operation.done) {
         await new Promise(resolve => setTimeout(resolve, 10000));
         onProgress("Проверяем статус генерации...");
@@ -85,9 +84,23 @@ export const animateImage = async (file: File, prompt: string, onProgress: (mess
     // The video URL requires the API key to be appended for access
     const videoUrlWithKey = `${downloadLink}&key=${process.env.API_KEY}`;
     
-    // We can directly use the signed URL. Fetching and converting to blob is also an option if needed.
-    return {
-        type: 'video',
-        videoUrl: videoUrlWithKey,
-    };
+    try {
+        const videoResponse = await fetch(videoUrlWithKey);
+        if (!videoResponse.ok) {
+            throw new Error(`Ошибка загрузки видео: ${videoResponse.status} ${videoResponse.statusText}`);
+        }
+        const videoBlob = await videoResponse.blob();
+        const objectUrl = URL.createObjectURL(videoBlob);
+        
+        return {
+            type: 'video',
+            videoUrl: objectUrl,
+        };
+    } catch (e) {
+        console.error("Video fetch error:", e);
+        if (e instanceof Error) {
+            throw new Error(`Не удалось загрузить сгенерированное видео: ${e.message}`);
+        }
+        throw new Error("Не удалось загрузить сгенерированное видео. Проверьте сетевое соединение.");
+    }
 };
